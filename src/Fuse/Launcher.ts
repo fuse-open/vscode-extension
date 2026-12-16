@@ -1,27 +1,34 @@
 import { spawn } from 'child_process';
-import { workspace } from 'vscode';
+import { window, workspace } from 'vscode';
 import { getOutputChannel, writeToChannel } from '../Code/Output';
 
+function launchPreview(args: string[], channelName: string): void {
+    const activeFolder = window.activeTextEditor && workspace.getWorkspaceFolder(window.activeTextEditor.document.uri);
+    const folder = activeFolder || (workspace.workspaceFolders?.length === 1 ? workspace.workspaceFolders[0] : undefined);
+    if (!folder) {
+        window.showErrorMessage('Open a file in a Fuse workspace folder before starting preview.');
+        return;
+    }
+
+    const output = getOutputChannel(channelName);
+    const preview = spawn('fuse', args, { detached: true, cwd: folder.uri.fsPath });
+    preview.stdout?.on('data', data => writeToChannel(data, output));
+    preview.stderr?.on('data', data => writeToChannel(data, output));
+    preview.on('error', error => window.showErrorMessage(`Fuse preview failed: ${error.message}`));
+}
+
 export function fuseLocalPreview(): void {
-    const preview = spawn("fuse", ['preview'], { detached: true, cwd: workspace.rootPath });
-    preview.stdout.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: Local preview")); });
-    preview.stderr.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: Local preview")); });
-};
+    launchPreview(['preview'], 'Fuse: Local preview');
+}
 
 export function fuseAndroidPreview(): void {
-    const preview = spawn("fuse", ['preview', '.', '-tandroid', '-r'], { detached: true, cwd: workspace.rootPath });
-    preview.stdout.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: Android preview")); });
-    preview.stderr.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: Android preview")); });
+    launchPreview(['preview', '.', '-tandroid', '-r'], 'Fuse: Android preview');
 }
 
 export function fuseiOSPreview(): void {
-    const preview = spawn("fuse", ['preview', '.', '-tios', '-r'], { detached: true, cwd: workspace.rootPath });
-    preview.stdout.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: iOS preview")); });
-    preview.stderr.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: iOS preview")); });
+    launchPreview(['preview', '.', '-tios', '-r'], 'Fuse: iOS preview');
 }
 
 export function fuseLocalDebug(): void {
-    const preview = spawn("fuse", ['preview', '.', '-DDEBUG_V8'], { detached: true, cwd: workspace.rootPath });
-    preview.stdout.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: Local debug")); });
-    preview.stderr.on("data", (data) => { writeToChannel(data, getOutputChannel("Fuse: Local debug")); });
+    launchPreview(['preview', '.', '-DDEBUG_V8'], 'Fuse: Local debug');
 }

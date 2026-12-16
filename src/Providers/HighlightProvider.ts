@@ -20,7 +20,7 @@ export class HighlightProvider implements DocumentHighlightProvider {
                     Text: document.getText(), // Full source of document
                     CaretPosition: {
                         Line: position.line + 1,
-                        Character: position.character
+                        Character: position.character + 1
                     }
                 }
             })
