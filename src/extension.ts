@@ -44,13 +44,16 @@ export function activate(context: vscode.ExtensionContext) {
     statusBar = new StatusBar();
 
     // Daemon connection/disconnect
-    FuseDaemon.Instance.connected = async () => {
+    FuseDaemon.Instance.connected = () => {
         statusBar.connected();
-        FuseDaemon.Instance.subscribe("Fuse.BuildStarted");
-        // Client.Instance.subscribe("Fuse.BuildLogged");
-        FuseDaemon.Instance.subscribe("Fuse.BuildIssueDetected");
-        FuseDaemon.Instance.subscribe("Fuse.BuildEnded");
+        void Promise.all([
+            FuseDaemon.Instance.subscribe("Fuse.BuildStarted"),
+            FuseDaemon.Instance.subscribe("Fuse.BuildIssueDetected"),
+            FuseDaemon.Instance.subscribe("Fuse.BuildEnded")
+        ]).catch(error => console.error('Fuse subscriptions failed', error));
     }
+
+    FuseDaemon.Instance.failed = why => vscode.window.showErrorMessage(`Fuse daemon failed: ${why}`);
 
     FuseDaemon.Instance.disconnected = () => {
         statusBar.disconnected();

@@ -82,19 +82,18 @@ export class FuseDaemon {
     }
 
     private onClose(data: any): void {
-        if (FuseDaemon.instance.disconnected) {
-            FuseDaemon.instance.disconnected();
+        const daemon = FuseDaemon.Instance;
+        daemon.fuseClient = undefined;
+        daemon.buffer = Buffer.alloc(0);
+        for (const request of Object.values(daemon.requests)) {
+            request.reject(new Error('Fuse daemon disconnected'));
         }
-        if (FuseDaemon.instance.fuseClient) {
-            FuseDaemon.instance.fuseClient.kill();
-            FuseDaemon.instance.fuseClient = void 0;
-        }
+        daemon.requests = {};
+        daemon.disconnected?.();
     }
 
-    private onError(data: any): void {
-        if (FuseDaemon.instance.failed) {
-            FuseDaemon.instance.failed(data);
-        }
+    private onError(error: Error): void {
+        FuseDaemon.Instance.failed?.(error.message);
     }
 
     private getClient(): ChildProcess {
@@ -109,12 +108,10 @@ export class FuseDaemon {
         this.fuseClient = spawn(fuse, ['daemon-client', 'vscode client']);
 
         this.fuseClient.stdout?.on('data', FuseDaemon.instance.onData);
-        this.fuseClient.stderr?.on('data', FuseDaemon.instance.onError);
+        this.fuseClient.stderr?.on('data', data => console.error(data.toString()));
+        this.fuseClient.on('error', FuseDaemon.instance.onError);
         this.fuseClient.on('close', FuseDaemon.instance.onClose);
-
-        if (this.connected) {
-            this.connected();
-        }
+        this.fuseClient.on('spawn', () => this.connected?.());
 
         return this.fuseClient;
     }

@@ -105,7 +105,7 @@ export class LanguageProvider implements CompletionItemProvider, DefinitionProvi
 
     _processGotoDefinition(payload: FuseGotoDefinitionResponse): Definition | PromiseLike<Definition | null> | null {
         if (payload.Status == "Success") {
-            if (payload.Result.Path === '(unknown)', payload.Result.CaretPosition.Line === 0 || payload.Result.CaretPosition.Character === 0) {
+            if (payload.Result.Path === '(unknown)' || payload.Result.CaretPosition.Line === 0 || payload.Result.CaretPosition.Character === 0) {
                 return null
             }
 
